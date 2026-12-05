@@ -87,6 +87,12 @@ export interface VehicleListItem {
 /** One appointment request row (mine + the staff review list). */
 export interface AppointmentRequestRow {
   appointmentRequestId: string;
+  startsAtMinute: number|null;
+  durationMinutes: number;
+  technicianId: string|null;
+  spot: number|null;
+  workOrderId: string|null;
+  decisionNote: string;
   customerId: string;
   customerName: string;
   vehicleId: string;

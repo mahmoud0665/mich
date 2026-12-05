@@ -122,6 +122,8 @@ public sealed class CreateWorkOrderCommandHandler(
 
         _context.Notifications.Add(assignment.Value);
 
+        if (await MechanicShop.Application.Features.Appointments.AppointmentAvailability.ConflictsPending(_context, workOrderResult.Value, cancellationToken))
+            return WorkOrderErrors.SchedulingConflict("This slot is reserved by a pending customer request.");
         await _context.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(

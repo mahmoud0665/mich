@@ -51,6 +51,10 @@ public sealed class UpdateWorkOrderTasksCommandHandler(
             return updateResult.Errors;
         }
 
+        var live=await _context.WorkOrders.Include(w=>w.ServiceTasks).Where(w=>w.ScheduledDate==workOrder.ScheduledDate && w.Id!=workOrder.Id).ToListAsync(cancellationToken);
+        if(workOrder.FindTimeConflicts(live).Count>0)return WorkOrderErrors.SchedulingConflict("The new duration overlaps another booking.");
+        if (await MechanicShop.Application.Features.Appointments.AppointmentAvailability.ConflictsPending(_context, workOrder, cancellationToken))
+            return WorkOrderErrors.SchedulingConflict("This slot is reserved by a pending customer request.");
         await _context.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(

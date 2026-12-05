@@ -42,6 +42,8 @@ public sealed class RemoveEmployeeCommandHandler(
             return EmployeeErrors.AssignedToWorkOrders(command.EmployeeId);
         }
 
+        if(employee.UserId is not null || await _context.AppointmentRequests.AnyAsync(r=>r.TechnicianId==employee.Id,cancellationToken))
+            return Error.Conflict("Employee_InUse", "Linked staff accounts and appointment history must be retained.");
         _context.Employees.Remove(employee);
 
         await _context.SaveChangesAsync(cancellationToken);

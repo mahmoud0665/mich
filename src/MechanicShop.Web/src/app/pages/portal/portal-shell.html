@@ -9,43 +9,10 @@
         </div>
       </a>
 
-      <button
-        type="button"
-        class="portalMenuBtn"
-        [attr.aria-expanded]="menuOpen()"
-        aria-label="Toggle customer menu"
-        (click)="toggleMenu()"
-      >
-        <span class="portalMenuLines" aria-hidden="true"><i></i><i></i><i></i></span>
-      </button>
-
-      <nav class="mainNav" [class.mainNav--open]="menuOpen()">
-        @for (item of portalNav; track item.path) {
-          <a
-            class="navLink"
-            [routerLink]="['/' + item.path]"
-            [class.navLink--active]="isActive(item.path)"
-            (click)="closeMenu()"
-          >
-            {{ item.label }}
-            @if (item.path === 'portal/ai-assistant') {
-              <span class="badge badge--ai" style="padding: 2px 7px; margin-left: 4px; font-size: 0.68rem">AI</span>
-            }
-            @if (item.path === 'portal/notifications' && badge.unread() > 0) {
-              <span class="badge badge--neutral" style="padding:2px 6px">{{ badge.unread() }}</span>
-            }
-          </a>
-        }
-      </nav>
-
       <div class="navActions">
-        <div class="userBadge">
-          <div class="userAvatar">{{ initials() }}</div>
-          <div>
-            <b>{{ auth.fullName() }}</b>
-            <div class="brandSub">Customer</div>
-          </div>
-        </div>
+        <a routerLink="/portal/shop" class="btn btn--outline btn--sm">Parts Shop</a>
+        <a routerLink="/portal/ai-assistant" class="btn btn--brand btn--sm">AI Assistant</a>
+        <app-customer-profile-menu />
         <button class="btn btn--outline btn--sm" type="button" (click)="logout()">
           Sign out
         </button>

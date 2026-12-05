@@ -28,6 +28,7 @@ public sealed class UpdateWorkOrderScheduleCommandHandler(
     public async Task<Result<Updated>> Handle(UpdateWorkOrderScheduleCommand command, CancellationToken cancellationToken)
     {
         var workOrder = await _context.WorkOrders
+            .Include(w=>w.ServiceTasks)
             .FirstOrDefaultAsync(w => w.Id == command.WorkOrderId, cancellationToken);
 
         if (workOrder is null)
@@ -76,6 +77,8 @@ public sealed class UpdateWorkOrderScheduleCommandHandler(
             return WorkOrderErrors.SchedulingConflict(string.Join(" ", conflicts));
         }
 
+        if (await MechanicShop.Application.Features.Appointments.AppointmentAvailability.ConflictsPending(_context, workOrder, cancellationToken))
+            return WorkOrderErrors.SchedulingConflict("This slot is reserved by a pending customer request.");
         await _context.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(

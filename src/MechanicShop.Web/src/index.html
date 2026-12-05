@@ -13,6 +13,31 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;600;700;800;900&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <section dir="rtl" style="max-width:520px;margin:15vh auto;padding:28px;font-family:Arial,sans-serif;text-align:center;color:#172033;background:#fff;border-radius:16px">
+      <h1>جارٍ تحميل الموقع…</h1>
+      <p id="startup-message">برجاء الانتظار لحظات.</p>
+      <p id="startup-help" hidden>جرّب تحديث Chrome وإعادة تحميل الصفحة. لو المشكلة مستمرة، ابعت لنا رمز المشكلة الظاهر هنا.</p>
+      <a href="/login" style="color:#1763c0">إعادة فتح صفحة الدخول</a>
+      <noscript>فعّل JavaScript في إعدادات Chrome لتشغيل الموقع.</noscript>
+    </section>
+  </app-root>
+  <script>
+    (function () {
+      function showFailure(code) {
+        var message = document.getElementById('startup-message');
+        if (!message) return;
+        message.textContent = 'تعذّر تشغيل الواجهة. رمز المشكلة: ' + code;
+        document.getElementById('startup-help').hidden = false;
+      }
+      window.addEventListener('error', function (event) {
+        var target = event.target;
+        if (target && target.tagName === 'SCRIPT') showFailure('SCRIPT_LOAD');
+        else if (event.message) showFailure('SCRIPT_EXECUTION');
+      }, true);
+      window.addEventListener('app-startup-failed', function () { showFailure('APP_STARTUP'); });
+      setTimeout(function () { showFailure('STARTUP_TIMEOUT'); }, 20000);
+    }());
+  </script>
 </body>
 </html>

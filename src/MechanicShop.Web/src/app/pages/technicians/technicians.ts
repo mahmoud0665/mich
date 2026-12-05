@@ -1,3 +1,4 @@
+import { StaffProvision } from '../../shared/staff-provision';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +34,7 @@ export interface TechnicianCard {
  * reads the board already answers — no third API aggregate to keep in sync. */
 @Component({
   selector: 'app-technicians',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, StaffProvision],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './technicians.html',
   styleUrl: './technicians.scss',

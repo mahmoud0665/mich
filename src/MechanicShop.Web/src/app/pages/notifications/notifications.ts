@@ -100,6 +100,7 @@ export class NotificationsPage {
 
   protected open(row: NotificationRow): void {
     if (!row.workOrderId) {
+      if(row.category===4)void this.router.navigate([this.portal?"/portal/appointments":"/appointments"]);
       return;
     }
 

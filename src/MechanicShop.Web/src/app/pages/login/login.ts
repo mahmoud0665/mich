@@ -19,24 +19,13 @@ export class LoginPage {
 
   protected readonly auth = inject(AuthStore);
 
-  protected readonly email = signal('manager@mechanicshop.dev');
-  protected readonly password = signal('Manager@Dev2026');
+  protected readonly email = signal('');
+  protected readonly password = signal('');
   protected readonly showPassword = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly returnUrl: string | null =
     this.route.snapshot.queryParamMap.get('returnUrl');
-
-  protected fillCredentials(role: 'manager' | 'tech'): void {
-    this.error.set(null);
-    if (role === 'manager') {
-      this.email.set('manager@mechanicshop.dev');
-      this.password.set('Manager@Dev2026');
-    } else {
-      this.email.set('tech@mechanicshop.dev');
-      this.password.set('Tech@Dev2026');
-    }
-  }
 
   protected togglePassword(): void {
     this.showPassword.update(s => !s);
@@ -46,6 +35,12 @@ export class LoginPage {
    * Google, and Google sends it back to `/auth/callback#access_token=...` which
    * exchanges the token and lands the user on their destination. */
   protected googleLogin(): void {
+    const host = window.location.hostname;
+    const loopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+    if (!loopback && (window.location.protocol !== 'https:' || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':'))) {
+      this.error.set('Google sign-in requires an HTTPS website address on other devices. It cannot use a local network IP address. Use email and password here, or open the configured HTTPS website.');
+      return;
+    }
     const returnUrl = this.returnUrl ?? '/portal';
     window.location.href = `${environment.apiUrl}/api/auth/google?returnUrl=${encodeURIComponent(returnUrl)}`;
   }
@@ -74,7 +69,7 @@ export class LoginPage {
       this.error.set(
         ex instanceof HttpErrorResponse && typeof ex.error?.detail === 'string'
           ? ex.error.detail
-          : 'Invalid credentials. If using Docker, check Manager@Dev2026.');
+          : 'Unable to sign in. Check your email and password.');
     }
   }
 }

@@ -39,13 +39,21 @@ public sealed class Customer : Entity
     }
 
     public static Result<Customer> Create(Guid id, string name, string phoneNumber, string email, List<Vehicle> vehicles)
+        => CreateCore(id, name, phoneNumber, email, vehicles, false);
+
+    // External identity providers do not supply a phone number. Leave it missing
+    // until the customer completes their profile, rather than inventing a number.
+    public static Result<Customer> CreateFromExternalIdentity(Guid id, string name, string email)
+        => CreateCore(id, name, string.Empty, email, [], true);
+
+    private static Result<Customer> CreateCore(Guid id, string name, string phoneNumber, string email, List<Vehicle> vehicles, bool allowMissingPhone)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             return CustomerErrors.NameRequired;
         }
 
-        if (string.IsNullOrWhiteSpace(phoneNumber) || !Regex.IsMatch(phoneNumber, @"^\+?\d{7,15}$"))
+        if (!(allowMissingPhone && phoneNumber == string.Empty) && (string.IsNullOrWhiteSpace(phoneNumber) || !Regex.IsMatch(phoneNumber, @"^\+?\d{7,15}$")))
         {
             return CustomerErrors.InvalidPhoneNumber;
         }

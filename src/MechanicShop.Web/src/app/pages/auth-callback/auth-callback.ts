@@ -29,6 +29,8 @@ export class AuthCallbackPage implements OnInit {
 
   private async start(): Promise<void> {
     const parsed = this.parseFragment();
+    // Do not leave reusable credentials in browser history after sign-out.
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
 
     if (!parsed.accessToken) {
       this.error.set('Google sign-in did not return a token. Try signing in again.');

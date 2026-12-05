@@ -1,7 +1,10 @@
 <div class="pageHeader">
   <div class="pageHeader__text">
     <h1>Request an appointment</h1>
-    <p class="muted">Tell the workshop what you need and when — they confirm the real slot. A request is not a booking.</p>
+    <p class="muted">
+      Tell the workshop what you need and when — they confirm the real slot. A request is not a
+      booking.
+    </p>
   </div>
 </div>
 
@@ -24,41 +27,108 @@
         <div class="empty" style="padding: 2rem 0; text-align: center">
           <div class="empty__icon">🚗</div>
           <h3>No vehicles on file yet</h3>
-          <p class="muted sm">The workshop registers your vehicle first.</p>
+          <p class="muted sm">Add your vehicle from My Vehicles, then return here.</p>
         </div>
       } @else {
         <form class="requestForm" (ngSubmit)="submit()">
           <label class="field">
             <span>Vehicle <span class="req">*</span></span>
-            <select class="select" [(ngModel)]="vehicleId" name="vehicleId" required>
+            <select
+              class="select"
+              [(ngModel)]="vehicleId"
+              name="vehicleId"
+              (ngModelChange)="loadSlots()"
+              required
+            >
               <option value="" disabled>Choose a vehicle…</option>
               @for (vehicle of vehicles(); track vehicle.vehicleId) {
-                <option [value]="vehicle.vehicleId">{{ vehicle.licensePlate }} — {{ vehicle.vehicleInfo }}</option>
+                <option [value]="vehicle.vehicleId">
+                  {{ vehicle.licensePlate }} — {{ vehicle.vehicleInfo }}
+                </option>
               }
             </select>
           </label>
 
           <label class="field">
             <span>Service</span>
-            <select class="select" [(ngModel)]="serviceTaskId" name="serviceTaskId">
+            <select
+              class="select"
+              [(ngModel)]="serviceTaskId"
+              name="serviceTaskId"
+              (ngModelChange)="loadSlots()"
+            >
               <option value="">Not sure — inspection</option>
               @for (service of services(); track service.serviceTaskId) {
-                <option [value]="service.serviceTaskId">{{ service.name }} · ${{ service.basePrice.toFixed(2) }}</option>
+                <option [value]="service.serviceTaskId">
+                  {{ service.name }} · ${{ service.basePrice.toFixed(2) }}
+                </option>
               }
             </select>
-            <div class="fieldErr" style="font-size: 0.75rem">Not sure? Choose "Not sure — inspection" and the workshop will diagnose.</div>
+            <div class="fieldErr" style="font-size: 0.75rem">
+              Not sure? Choose "Not sure — inspection" and the workshop will diagnose.
+            </div>
           </label>
 
           <label class="field">
             <span>Preferred date <span class="req">*</span></span>
-            <input type="date" class="input" [min]="today" [(ngModel)]="preferredDate" name="preferredDate" required>
+            <input
+              type="date"
+              class="input"
+              [min]="today"
+              [(ngModel)]="preferredDate"
+              name="preferredDate"
+              (ngModelChange)="loadSlots()"
+              required
+            />
           </label>
 
+          <label class="field"
+            ><span>Available time (Cairo)</span>
+            <select
+              class="select"
+              name="minute"
+              [(ngModel)]="selectedMinute"
+              [disabled]="slotsLoading()"
+              required
+            >
+              <option [ngValue]="null">Choose an available time…</option>
+              @for (slot of slots(); track slot.startsAtMinute) {
+                <option [ngValue]="slot.startsAtMinute">
+                  {{ fmtMinute(slot.startsAtMinute) }} · {{ slot.durationMinutes }} min
+                </option>
+              }
+            </select>
+          </label>
+          @if (slotsLoading()) {
+            <p class="muted">Checking availability…</p>
+          }
+          @if (preferredDate() && !slotsLoading() && slots().length === 0) {
+            <p class="al al--err">No available times on this date. Please choose another date.</p>
+          }
+          <p class="muted sm">
+            08:00–20:00 Cairo time. Pending requests hold the selected time until reviewed.
+          </p>
           @if (alert()) {
-            <div class="al" [class.al--ok]="alertKind() === 'ok'" [class.al--err]="alertKind() === 'err'">{{ alert() }}</div>
+            <div
+              class="al"
+              [class.al--ok]="alertKind() === 'ok'"
+              [class.al--err]="alertKind() === 'err'"
+            >
+              {{ alert() }}
+            </div>
           }
 
-          <button class="btn btn--primary btn--full" type="submit" [disabled]="busy() || vehicleId() === '' || preferredDate() === ''">
+          <button
+            class="btn btn--primary btn--full"
+            type="submit"
+            [disabled]="
+              busy() ||
+              slotsLoading() ||
+              selectedMinute() === null ||
+              vehicleId() === '' ||
+              preferredDate() === ''
+            "
+          >
             {{ busy() ? 'Sending…' : 'Send request' }}
           </button>
         </form>
@@ -81,15 +151,25 @@
           @for (request of requests(); track request.appointmentRequestId) {
             <div class="requestRow">
               <div class="requestBadge">
-                <span class="badge badge--0">{{ request.status === 0 ? 'Pending review' : 'Reviewed' }}</span>
+                <span class="badge badge--0">{{
+                  ['Pending review', 'Confirmed', 'Declined'][request.status]
+                }}</span>
                 @if (request.urgency !== null) {
-                  <span [class]="'badge badge--u' + request.urgency">{{ ['Low', 'Medium', 'High'][request.urgency] }}</span>
+                  <span [class]="'badge badge--u' + request.urgency">{{
+                    ['Low', 'Medium', 'High'][request.urgency]
+                  }}</span>
                 }
               </div>
               <div class="requestInfo">
+                <p class="muted sm">{{ request.decisionNote }}</p>
                 <div class="requestPlate">{{ request.licensePlate }}</div>
-                <div class="requestService muted sm">{{ request.serviceTaskName ?? 'Not sure — inspection' }}</div>
-                <div class="requestDate muted sm">for {{ fmtDate(request.preferredDate) }}</div>
+                <div class="requestService muted sm">
+                  {{ request.serviceTaskName ?? 'Not sure — inspection' }}
+                </div>
+                <div class="requestDate muted sm">
+                  for {{ fmtDate(request.preferredDate) }}
+                  {{ request.startsAtMinute !== null ? fmtMinute(request.startsAtMinute) : '' }}
+                </div>
               </div>
             </div>
           }

@@ -81,7 +81,10 @@ export class ShellPage {
       .join('');
   });
 
+  private notificationTimer?: ReturnType<typeof setInterval>;
+  ngOnDestroy(): void { if(this.notificationTimer)clearInterval(this.notificationTimer); }
   ngOnInit(): void {
+    this.notificationTimer=setInterval(()=>this.badge.refresh('staff'),15000);
     this.badge.refresh('staff');
   }
 

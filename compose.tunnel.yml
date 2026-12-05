@@ -1,0 +1,5 @@
+services:
+  api:
+    environment:
+      Hosting__PublicOrigin: https://dinner-basic-apparently-pgp.trycloudflare.com
+      Frontend__BaseUrl: https://dinner-basic-apparently-pgp.trycloudflare.com

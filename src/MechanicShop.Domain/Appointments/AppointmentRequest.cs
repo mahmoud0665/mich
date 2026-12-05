@@ -10,6 +10,8 @@ public enum AppointmentRequestStatus
 {
     /// <summary>Sent by the customer; the workshop has not confirmed a slot yet.</summary>
     Pending = 0,
+    Approved = 1,
+    Rejected = 2,
 }
 
 /// <summary>
@@ -34,6 +36,29 @@ public enum ReportedUrgency
 public sealed class AppointmentRequest
 {
     public Guid Id { get; private set; }
+
+    public int? StartsAtMinute { get; private set; }
+    public int DurationMinutes { get; private set; }
+    public Guid? TechnicianId { get; private set; }
+    public int? Spot { get; private set; }
+    public Guid? WorkOrderId { get; private set; }
+    public string DecisionNote { get; private set; } = string.Empty;
+    public string? ReviewedBy { get; private set; }
+    public DateTimeOffset? ReviewedAt { get; private set; }
+
+    public void Reserve(int minute, int duration, Guid technician, int spot)
+    { StartsAtMinute = minute; DurationMinutes = duration; TechnicianId = technician; Spot = spot; }
+
+    public Result<Updated> Review(bool approve, Guid? workOrderId, string reviewer, string? note)
+    {
+        if (Status != AppointmentRequestStatus.Pending)
+            return Error.Conflict("Appointment_Reviewed", "This request has already been reviewed.");
+        if (note?.Length > 500) return Error.Validation("Appointment_Note", "Decision note must be at most 500 characters.");
+        Status = approve ? AppointmentRequestStatus.Approved : AppointmentRequestStatus.Rejected;
+        WorkOrderId = workOrderId; DecisionNote = note?.Trim() ?? string.Empty;
+        ReviewedBy = reviewer; ReviewedAt = DateTimeOffset.UtcNow;
+        return Result.Updated;
+    }
 
     public Guid CustomerId { get; private set; }
 

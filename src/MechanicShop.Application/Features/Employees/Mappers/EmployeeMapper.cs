@@ -12,7 +12,7 @@ public static class EmployeeMapper
         return new EmployeeDto(
             employee.Id,
             employee.FullName,
-            (int)employee.Role);
+            (int)employee.Role, employee.UserId);
     }
 
     public static List<EmployeeDto> ToDtos(this IEnumerable<Employee> employees) =>

@@ -23,6 +23,8 @@ services:
       context: .
       dockerfile: Dockerfile.api
     image: mechanic-shop-api:latest
+    volumes:
+      - api-data-protection:/root/.aspnet/DataProtection-Keys
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
@@ -72,3 +74,4 @@ services:
 
 volumes:
   sql-data:
+  api-data-protection:

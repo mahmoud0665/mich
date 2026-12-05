@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { NotificationBadgeService } from './notifications';
 import { AppUser, AuthResponse } from './types';
 
 const TOKEN_KEY = 'shop.token';
@@ -46,6 +47,7 @@ function readUser(): AppUser | null {
 export class AuthStore {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly badge = inject(NotificationBadgeService);
 
   private readonly busySignal = signal(false);
   readonly busy = this.busySignal.asReadonly();
@@ -94,8 +96,7 @@ export class AuthStore {
 
   /**
    * Public customer sign-up. The backend creates the login AND the customer
-   * profile atomically, then we sign in with the same credentials so the user
-   * lands straight in the portal instead of being bounced back to /login.
+   * profile atomically, then signs in with the same credentials.
    */
   async register(
     fullName: string,
@@ -112,10 +113,9 @@ export class AuthStore {
         password,
       }));
 
-      const response = await firstValueFrom(this.http.post<AuthResponse>(
-        '/api/auth/login',
-        { email: email.trim(), password }));
-
+      const response = await firstValueFrom(this.http.post<AuthResponse>('/api/auth/login', {
+        email: email.trim(), password,
+      }));
       this.applySession(response);
     } finally {
       this.busySignal.set(false);
@@ -144,7 +144,11 @@ export class AuthStore {
       localStorage.setItem(EXPIRES_KEY, expiresAt);
 
       const user = await firstValueFrom(
-        this.http.get<AppUser>(`${environment.apiUrl}/api/auth/me`),
+                // The profile is not loaded yet, so isAuthenticated() is still false.
+        // Authenticate this bootstrap request explicitly with the Google token.
+        this.http.get<AppUser>(`${environment.apiUrl}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }),
       );
 
       this.userSignal.set(user);
@@ -171,8 +175,13 @@ export class AuthStore {
     this.userSignal.set(null);
     this.expiresSignal.set(null);
 
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(EXPIRES_KEY);
+    this.busySignal.set(false);
+    this.badge.unread.set(0);
+    // Remove only this application's temporary data, preserving unrelated storage.
+    for (const storage of [localStorage, sessionStorage]) {
+      for (const key of Object.keys(storage)) {
+        if (key.startsWith('shop.')) storage.removeItem(key);
+      }
+    }
   }
 }

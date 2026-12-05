@@ -59,7 +59,7 @@ public static class PortalEndpoints
 
         group.MapGet("/service-options", ServiceOptionsAsync)
             .WithName("GetServiceOptions")
-            .RequireAuthorization(Policies.IsCustomer)
+            .RequireAuthorization()
             .Produces(StatusCodes.Status200OK);
 
         group.MapGet("/invoices", MyInvoicesAsync)

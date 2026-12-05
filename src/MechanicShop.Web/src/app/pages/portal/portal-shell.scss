@@ -149,3 +149,9 @@
   .ai-fab-label { display: none; }
   .ai-fab { padding: 0.9rem; }
 }
+
+/* Keep customer shortcuts visible on narrow screens. */
+@media (max-width: 760px) {
+  .appHeader__inner { flex-wrap: wrap; }
+  .navActions { flex-wrap: wrap; gap: .5rem; width: 100%; }
+}

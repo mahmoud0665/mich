@@ -23,6 +23,7 @@ namespace MechanicShop.Api.Features.Users;
 /// </summary>
 public static class UsersEndpoints
 {
+    public sealed record RenameTechnician(string FullName);
     private static readonly string[] ProvisionableRoles = [AppRoles.Manager, AppRoles.Technician];
 
     public static IEndpointRouteBuilder MapUsersEndpoints(this IEndpointRouteBuilder endpoints)
@@ -36,6 +37,16 @@ public static class UsersEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+        group.MapPut("/technicians/{id:guid}", async (Guid id, RenameTechnician input, IAppDbContext db, Microsoft.AspNetCore.Identity.UserManager<AppUser> users, HttpContext http, CancellationToken ct) =>
+        {
+            var employee = await db.Employees.FirstOrDefaultAsync(e => e.Id == id && e.Role == EmployeeRole.Technician, ct);
+            if (employee is null) return Error.NotFound("Employee_NotFound", "Technician not found.").ToProblem(http);
+            if (string.IsNullOrWhiteSpace(input.FullName)) return Error.Validation("Employee_Name", "Name is required.").ToProblem(http);
+            if (await db.Employees.AnyAsync(e => e.Id != id && e.FullName == input.FullName.Trim(), ct)) return Error.Conflict("Employee_Name", "Name is already used.").ToProblem(http);
+            var renamed = employee.Rename(input.FullName); if (renamed.IsError) return renamed.TopError.ToProblem(http);
+            if (employee.UserId is { } userId) { var account = await users.FindByIdAsync(userId); if (account is not null) { account.FullName = employee.FullName; var result = await users.UpdateAsync(account); if (!result.Succeeded) return Error.Validation("Employee_Account", "Account update failed.").ToProblem(http); } }
+            await db.SaveChangesAsync(ct); return Results.NoContent();
+        }).RequireAuthorization(Policies.IsManager);
         return endpoints;
     }
 
@@ -46,6 +57,8 @@ public static class UsersEndpoints
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.FullName) || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+            return Error.Validation("Users.Required", "Name, email and password are required.").ToProblem(httpContext);
         if (!ProvisionableRoles.Contains(request.Role, StringComparer.OrdinalIgnoreCase))
         {
             var allowed = string.Join("' or '", ProvisionableRoles);
@@ -110,7 +123,7 @@ public static class UsersEndpoints
             request.Email,
             request.Password,
             request.FullName,
-            request.Role,
+            employeeRole == EmployeeRole.Manager ? AppRoles.Manager : AppRoles.Technician,
             cancellationToken);
 
         if (result.IsError)

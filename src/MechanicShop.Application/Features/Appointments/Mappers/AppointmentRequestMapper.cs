@@ -23,7 +23,7 @@ public static class AppointmentRequestMapper
             request.PreferredDate,
             (int)request.Status,
             request.Notes,
-            request.Urgency);
+            request.Urgency, request.StartsAtMinute, request.DurationMinutes, request.TechnicianId, request.Spot, request.WorkOrderId, request.DecisionNote);
     }
 
     public static List<AppointmentRequestDto> ToDtos(this IEnumerable<AppointmentRequest> requests) =>

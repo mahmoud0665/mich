@@ -37,7 +37,7 @@ public sealed class IdentityService(
             UserName = email,
             Email = email,
             FullName = fullName,
-            EmailConfirmed = true, // no real email provider in this milestone; revisit with password reset
+            EmailConfirmed = true,
         };
 
         var createResult = await _userManager.CreateAsync(user, password);
@@ -287,6 +287,17 @@ public sealed class IdentityService(
                 }
             }
 
+            // Repair a profile missing after an earlier interrupted Google signup.
+            if (await _userManager.IsInRoleAsync(existingUser, AppRoles.Customer)
+                && !await _dbContext.Customers.AnyAsync(c => c.UserId == existingUser.Id, cancellationToken))
+            {
+                var profile = Customer.CreateFromExternalIdentity(Guid.NewGuid(), name, normalizedEmail);
+                if (profile.IsError) return profile.Errors;
+                var link = profile.Value.LinkUserAccount(existingUser.Id);
+                if (link.IsError) return link.Errors;
+                _dbContext.Customers.Add(profile.Value);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
             return await BuildDtoAsync(existingUser);
         }
 
@@ -327,7 +338,7 @@ public sealed class IdentityService(
         }
 
         // Customer profile (mirrors RegisterCustomerAsync, minus the password).
-        var customerResult = Customer.Create(Guid.NewGuid(), name, string.Empty, normalizedEmail, []);
+        var customerResult = Customer.CreateFromExternalIdentity(Guid.NewGuid(), name, normalizedEmail);
 
         if (customerResult.IsError)
         {

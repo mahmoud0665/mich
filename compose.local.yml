@@ -1,0 +1,6 @@
+services:
+  sql:
+    volumes:
+      - local-fresh-data:/var/opt/mssql
+volumes:
+  local-fresh-data:

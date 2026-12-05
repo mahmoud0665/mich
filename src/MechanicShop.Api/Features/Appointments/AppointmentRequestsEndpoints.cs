@@ -58,7 +58,7 @@ public static class AppointmentRequestsEndpoints
                 request.ServiceTaskId,
                 request.PreferredDate,
                 request.Notes,
-                (ReportedUrgency?)request.Urgency),
+                (ReportedUrgency?)request.Urgency, request.StartsAtMinute),
             cancellationToken);
 
         return result.IsError

@@ -24,6 +24,23 @@ public sealed class CustomerTests
             "1HGFC2F59JA104822").Value! // valid: 17 chars, no I/O/Q
     ];
 
+    [Fact]
+    public void ExternalIdentity_CanCreateProfileWithoutPhone()
+    {
+        var result = Customer.CreateFromExternalIdentity(Guid.NewGuid(), "Google User", "google@example.com");
+        result.IsSuccess.Should().BeTrue();
+        result.Value.PhoneNumber.Should().BeEmpty();
+        result.Value.Update("Google User", "google@example.com", "invalid").IsError.Should().BeTrue();
+        result.Value.Update("Google User", "google@example.com", "+201234567890").IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void OrdinaryRegistration_StillRequiresPhone()
+    {
+        Customer.Create(Guid.NewGuid(), "User", "", "user@example.com", []).IsError.Should().BeTrue();
+        Customer.CreateFromExternalIdentity(Guid.NewGuid(), "User", "invalid").IsError.Should().BeTrue();
+    }
+
     private const string ValidName = "Sarah Peter";
     private const string ValidPhone = "+201234567890"; // optional '+' + 12 digits
     private const string ValidEmail = "sarah@example.com";

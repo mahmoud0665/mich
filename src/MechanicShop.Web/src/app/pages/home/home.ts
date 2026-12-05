@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { CustomerProfileMenu } from '../../shared/customer-profile-menu';
+
 import { AuthStore } from '../../core/auth-store';
 
 /**
@@ -10,7 +12,7 @@ import { AuthStore } from '../../core/auth-store';
  */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, CustomerProfileMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.html',
   styleUrl: './home.scss',
@@ -18,6 +20,11 @@ import { AuthStore } from '../../core/auth-store';
 export class HomePage {
   readonly auth = inject(AuthStore);
   readonly menuOpen = signal(false);
+
+  logout(): void {
+    this.auth.logout();
+    this.closeMenu();
+  }
 
   toggleMenu(): void {
     this.menuOpen.update((open) => !open);

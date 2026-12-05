@@ -39,14 +39,14 @@ public static class EmployeesEndpoints
 
         group.MapPost("/", CreateAsync)
             .WithName("CreateEmployee")
-            .RequireAuthorization(Policies.IsStaff)
+            .RequireAuthorization(Policies.IsManager)
             .Produces(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapDelete("/{employeeId:guid}", DeleteAsync)
             .WithName("RemoveEmployee")
-            .RequireAuthorization(Policies.IsStaff)
+            .RequireAuthorization(Policies.IsManager)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

@@ -20,11 +20,11 @@ the `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` variables in `.env` (see
    - Add your production origin, e.g. `https://yourdomain.com`
 5. **Authorized redirect URIs** (required — the backend appends nothing):
    ```
-   http://localhost:4200/auth/callback
-   http://localhost/auth/callback
-   https://yourdomain.com/auth/callback
+   http://localhost:5255/api/auth/signin-google
+   http://localhost/api/auth/signin-google
+   https://yourdomain.com/api/auth/signin-google
    ```
-   These MUST match the `Frontend:BaseUrl` your backend uses (default
+   These must match the backend callback URL. The separate frontend landing page uses `Frontend:BaseUrl` (default
    `http://localhost:4200`, overridable via `Frontend__BaseUrl` or
    `Cors__AllowedOrigins`).
 6. Click **Create**. Google shows the **Client ID** and **Client Secret**.
@@ -106,3 +106,33 @@ to get `email`, `name`, and the `sub` (Google subject) needed for account lookup
   you land back on the portal with a signed-in session.
 - The SPA's login page also shows a "Google" button that calls
   `GET /api/auth/google`.
+
+## Access from another device on the same Wi-Fi
+
+Open the host computer's LAN address (currently http://192.168.1.19), not localhost. Docker's production SPA uses same-origin /api requests through nginx; angular.json must select environment.prod.ts for production builds.
+
+Email/password login can use the LAN origin. Google OAuth cannot use a raw LAN IP or plain HTTP outside localhost. To enable Google login on other devices, configure an HTTPS domain, register https://YOUR_DOMAIN/api/auth/signin-google in Google Cloud, set FRONTEND_BASE_URL to that HTTPS origin, and configure TLS/proxy forwarding for the same domain. Do not substitute a LAN IP in Google's redirect configuration. See https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation .
+
+## OAuth incident verified 2026-11-23
+
+The running OAuth endpoints belong to Mechanic-Shop-Project under C:\Cash_EXPRESS. Logs of the reported failures show direct GET requests to /api/auth/signin-google with no query parameters. These have neither state nor code and MUST fail validation. Start at /login and click Continue with Google (or GET /api/auth/google); never bookmark the callback as a login link.
+
+Verified route chain:
+1. /api/auth/google -> Google authorization with protected state, PKCE and prompt=select_account.
+2. Google -> /api/auth/signin-google?state=...&code=... (ASP.NET Core Google middleware).
+3. /api/auth/google-callback-complete -> /auth/callback -> authenticated /portal.
+
+Current Google Cloud web-client redirect URI (accepted during live browser sign-in):
+https://myers-activity-celebrate-appliances.trycloudflare.com/api/auth/signin-google
+
+Do not register /api/auth/google, /api/auth/google-callback-complete or /auth/callback as the Google callback. Authorized JavaScript origins are not used by this server-side OAuth handler; if configuring that field, use only https://myers-activity-celebrate-appliances.trycloudflare.com, without a path. Keep existing localhost redirect entries if still needed.
+
+Effective runtime: ASPNETCORE_ENVIRONMENT=Production; GoogleAuth__ClientId and GoogleAuth__ClientSecret are configured (values not recorded). compose.tunnel.yml sets Hosting__PublicOrigin and Frontend__BaseUrl to the HTTPS origin above, overriding the local defaults. Use all three compose files while the tunnel is active.
+
+Cookies: correlation cookie is HttpOnly, Secure=Always, SameSite=None, host-only (no Domain), Path=/api/auth/signin-google. External cookie is HttpOnly, Secure=Always in Production, SameSite=Lax, host-only, Path=/api, 10-minute lifetime, no sliding expiration. Provider access tokens are not retained in the external cookie.
+
+HTTPS: Cloudflare terminates TLS; nginx reaches Kestrel over HTTP and writes X-Forwarded-Proto=$scheme (HTTP on this hop). Program.cs recognizes ONLY the explicitly configured Hosting:PublicOrigin host and sets the request scheme to HTTPS before authentication. Arbitrary forwarded headers are not trusted, and no KnownProxies/KnownNetworks allow-all setting was added. The public challenge was verified to emit the exact HTTPS redirect_uri above.
+
+Persistence fix: existing /root/.aspnet/DataProtection-Keys files were migrated privately into Docker volume mechanic-shop-project_api-data-protection. docker-compose.yml mounts the same directory across API recreation. No keys were committed or displayed; files use restricted permissions. Keep this volume when redeploying. nginx now re-resolves the API using Docker DNS to avoid stale-container-IP 502 responses.
+
+Verification: production API/frontend images built; full real Google account-selection/callback/profile-bootstrap flow reached the authenticated portal. Missing state, tampered state and absent correlation cookie were rejected. A separate round trip generated state, recreated the API container, then submitted a provider-denial callback using that original state: the provider denial was recognized instead of invalid-state failure, demonstrating persistent key continuity. Failure responses remain HTTP 401. OAuth state, correlation validation and PKCE remain enabled.

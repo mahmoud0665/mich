@@ -17,6 +17,8 @@ public sealed class AppointmentRequestConfiguration : IEntityTypeConfiguration<A
         builder.Property(r => r.PreferredDate);
 
         builder.Property(r => r.Status);
+        builder.Property(r => r.DecisionNote).HasMaxLength(500);
+        builder.Property(r => r.ReviewedBy).HasMaxLength(450);
 
         // The triage record: what the customer reported and what their assistant
         // session claimed about urgency. Null urgency = nobody assessed it.

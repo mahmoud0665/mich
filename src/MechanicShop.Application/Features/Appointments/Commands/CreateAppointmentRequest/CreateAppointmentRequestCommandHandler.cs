@@ -1,4 +1,5 @@
 using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Application.Features.Appointments;
 
 using MediatR;
 
@@ -89,6 +90,13 @@ public sealed class CreateAppointmentRequestCommandHandler(
             return created.TopError;
         }
 
+        var slots = await AppointmentAvailability.GetAsync(_context, command.PreferredDate, command.ServiceTaskId, cancellationToken, vehicleId: command.VehicleId);
+        if (slots.IsError) return slots.Errors;
+        var slot = slots.Value.FirstOrDefault(s => command.StartsAtMinute == null || s.StartsAtMinute == command.StartsAtMinute);
+        if (slot is null) return Error.Conflict("Appointment_Unavailable", "This time is unavailable. Choose another available time.");
+        if (await _context.AppointmentRequests.AnyAsync(r => r.VehicleId == vehicle.Id && r.PreferredDate == command.PreferredDate && r.Status == AppointmentRequestStatus.Pending, cancellationToken))
+            return Error.Conflict("Appointment_Duplicate", "This vehicle already has a pending request for this date.");
+        created.Value.Reserve(slot.StartsAtMinute, slot.DurationMinutes, slot.TechnicianId, slot.Spot);
         _context.AppointmentRequests.Add(created.Value);
 
         // Prototype: a submitted request lands in the staff inbox as a Requests

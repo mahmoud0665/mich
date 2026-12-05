@@ -1,3 +1,4 @@
+import { RequestReview } from '../../shared/request-review';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -32,7 +33,7 @@ const HOUR_MARKS = [8, 10, 12, 14, 16, 18, 20];
  * the board is a read model, so nothing here mutates a schedule. */
 @Component({
   selector: 'app-appointments',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, RequestReview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './appointments.html',
   styleUrl: './appointments.scss',

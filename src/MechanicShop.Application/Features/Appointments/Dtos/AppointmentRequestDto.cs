@@ -18,4 +18,4 @@ public sealed record AppointmentRequestDto(
     DateOnly PreferredDate,
     int Status,
     string Notes,
-    ReportedUrgency? Urgency);
+    ReportedUrgency? Urgency, int? StartsAtMinute, int DurationMinutes, Guid? TechnicianId, int? Spot, Guid? WorkOrderId, string DecisionNote);

@@ -1,13 +1,27 @@
+<button class="btn btn--brand" (click)="adding.set(true)">Add my vehicle</button>
+@if (adding()) {
+  <app-vehicle-form
+    [busy]="saving()"
+    [error]="saveError()"
+    (saved)="addVehicle($event)"
+    (closed)="adding.set(false)"
+  />
+}
 <h1>My Vehicles</h1>
 <p class="muted sm">The garage the workshop keeps on file for you.</p>
 
 @if (loading()) {
   <div class="card"><p class="muted">Loading…</p></div>
 } @else if (pageError()) {
-  <div class="card"><p class="al al--err">{{ pageError() }}</p></div>
+  <div class="card">
+    <p class="al al--err">{{ pageError() }}</p>
+  </div>
 } @else if (profile()!.vehicles.length === 0) {
   <div class="card">
-    <p class="muted">No cars on file yet. The workshop registers your vehicle when your first appointment is confirmed.</p>
+    <p class="muted">
+      No cars on file yet. Use Add my vehicle to register your car, then choose an available
+      appointment.
+    </p>
   </div>
 } @else {
   <div class="card">
@@ -22,7 +36,9 @@
       <tbody>
         @for (vehicle of profile()!.vehicles; track vehicle.vehicleId) {
           <tr>
-            <td><b>{{ vehicle.licensePlate }}</b></td>
+            <td>
+              <b>{{ vehicle.licensePlate }}</b>
+            </td>
             <td>{{ vehicle.vehicleInfo }}</td>
             <td class="muted sm">{{ vehicle.vin }}</td>
           </tr>

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using System.Text;
 using System.Threading.RateLimiting;
 
@@ -119,7 +120,12 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
         options.ClientId = googleClientId;
         options.ClientSecret = googleClientSecret;
         options.CallbackPath = "/api/auth/signin-google";
-        options.SaveTokens = true;
+        options.SaveTokens = false;
+        // Host-only correlation cookie; required to validate the OAuth round trip.
+        options.CorrelationCookie.HttpOnly = true;
+        options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.CorrelationCookie.SameSite = SameSiteMode.None;
+        options.CorrelationCookie.Path = "/api/auth/signin-google";
         options.Events.OnRemoteFailure = context =>
         {
             context.Response.Redirect(
@@ -271,10 +277,33 @@ await SeedData.SeedAsync(
     app.Services,
     includeDemoData: !app.Environment.IsProduction() || app.Configuration.GetValue<bool>("Seed:DemoData"));
 
+// Optional TLS-terminating tunnel origin. Only the explicitly configured host
+// is treated as HTTPS; arbitrary forwarded headers are not trusted.
+var publicOriginText = builder.Configuration["Hosting:PublicOrigin"];
+if (!string.IsNullOrWhiteSpace(publicOriginText))
+{
+    if (!Uri.TryCreate(publicOriginText, UriKind.Absolute, out var publicOrigin) ||
+        publicOrigin.Scheme != Uri.UriSchemeHttps || publicOrigin.AbsolutePath != "/" ||
+        !string.IsNullOrEmpty(publicOrigin.Query) || !string.IsNullOrEmpty(publicOrigin.Fragment) ||
+        !string.IsNullOrEmpty(publicOrigin.UserInfo))
+    {
+        throw new InvalidOperationException("Hosting:PublicOrigin must be an HTTPS origin without a path.");
+    }
+    app.Use(async (context, next) =>
+    {
+        if (string.Equals(context.Request.Host.Value, publicOrigin.Authority, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Request.Scheme = Uri.UriSchemeHttps;
+        }
+        await next(context);
+    });
+}
+
 app.UseCors("AllowFrontend");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<MechanicShop.Api.Common.ScheduleWriteMiddleware>();
 
 // Swagger is exposed outside Production only, unless Swagger:Enabled=true.
 if (!app.Environment.IsProduction() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
@@ -297,6 +326,7 @@ app.MapServiceTasksEndpoints();
 app.MapWorkOrdersEndpoints();
 app.MapEmployeesEndpoints();
 app.MapAppointmentRequestsEndpoints();
+app.MapAppointmentReviewEndpoints();
 app.MapInvoicesEndpoints();
 app.MapPartsEndpoints();
 app.MapSuppliersEndpoints();

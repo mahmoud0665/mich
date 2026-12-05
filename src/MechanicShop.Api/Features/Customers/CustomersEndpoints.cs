@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MechanicShop.Api.Common;
 using MechanicShop.Api.Features.Customers.Contracts;
 using MechanicShop.Application.Common.Interfaces;
@@ -80,6 +81,12 @@ public static class CustomersEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/me/vehicles", async (CreateVehicleRequest request, IAppDbContext db, IUser user, ISender sender, HttpContext http, CancellationToken ct) => {
+            var customer=await db.Customers.FirstOrDefaultAsync(c=>c.UserId==user.UserId,ct);
+            if(customer is null)return Error.NotFound("Customer_Profile", "Customer profile not found.").ToProblem(http);
+            var result=await sender.Send(new AddVehicleToCustomerCommand(customer.Id,request.Make,request.Model,request.Year,request.LicensePlate,request.Vin),ct);
+            return result.IsError?result.TopError.ToProblem(http):Results.Created("/api/customers/me",result.Value);
+        }).RequireAuthorization(Policies.IsCustomer);
         return endpoints;
     }
 

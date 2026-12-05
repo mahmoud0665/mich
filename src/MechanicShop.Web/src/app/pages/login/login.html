@@ -79,32 +79,7 @@
           <p class="formLead">Enter your credentials to access the workshop dashboard.</p>
         </div>
 
-        <!-- Quick-Fill Demo Helpers -->
-        <div class="demoHelpers">
-          <div class="demoLabel">Quick Demo Access:</div>
-          <div class="demoButtons">
-            <button
-              type="button"
-              class="demoBtn demoBtn--manager"
-              (click)="fillCredentials('manager')"
-              title="Click to fill Manager credentials"
-            >
-              <span class="demoRoleIcon">👑</span>
-              <span>Manager</span>
-              <span class="demoHint">Auto-Fill</span>
-            </button>
-            <button
-              type="button"
-              class="demoBtn demoBtn--tech"
-              (click)="fillCredentials('tech')"
-              title="Click to fill Technician credentials"
-            >
-              <span class="demoRoleIcon">🔧</span>
-              <span>Technician</span>
-              <span class="demoHint">Auto-Fill</span>
-            </button>
-          </div>
-        </div>
+        <p class="formLead">Technician accounts are created by your workshop manager.</p>
 
         <!-- Actual Sign-In Form -->
         <form class="authForm" (ngSubmit)="submit()">
@@ -117,7 +92,7 @@
                 class="formInput"
                 type="email"
                 autocomplete="username"
-                placeholder="manager@mechanicshop.dev"
+                placeholder="you@example.com"
                 [ngModel]="email()"
                 (ngModelChange)="email.set($event)"
                 name="email"
@@ -130,7 +105,7 @@
           <div class="inputGroup">
             <div class="labelRow">
               <label class="inputLabel" for="passwordInput">Password</label>
-              <span class="defaultPassHint">Default: <code>Manager&#64;Dev2026</code></span>
+
             </div>
             <div class="inputWrapper">
               <span class="inputIcon">🔒</span>

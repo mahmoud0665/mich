@@ -5,6 +5,7 @@ using MechanicShop.Domain.Common.Results;
 using MechanicShop.Infrastructure.Identity;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
@@ -182,8 +183,11 @@ public static class AuthEndpoints
                 .ToProblem(httpContext);
         }
 
-        var properties = new AuthenticationProperties
+        await httpContext.SignOutAsync("External");
+
+        var properties = new GoogleChallengeProperties
         {
+            Prompt = "select_account",
             RedirectUri = $"/api/auth/google-callback-complete?returnUrl={Uri.EscapeDataString(returnUrl ?? "/portal")}",
         };
         properties.Items["returnUrl"] = returnUrl ?? "/portal";
@@ -255,7 +259,8 @@ public static class AuthEndpoints
     {
         return Error.Unauthorized(
                 "Auth.GoogleFailed",
-                $"Google sign-in failed: {error ?? "unknown"}")
+                "Google sign-in could not be completed. Start again using Continue with Google on the login page. " +
+                "Do not open /api/auth/signin-google directly; it is reserved for Google callbacks.")
             .ToProblem(httpContext);
     }
 }

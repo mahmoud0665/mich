@@ -66,6 +66,14 @@ public sealed class Employee : Entity
     /// this link, so the hands an account answers for are whoever the roster says —
     /// never a client-supplied id.
     /// </summary>
+    public Result<Updated> Rename(string fullName)
+    {
+        if(string.IsNullOrWhiteSpace(fullName))return EmployeeErrors.NameRequired;
+        var name=fullName.Trim();
+        if(name.Length is < 2 or > 100)return EmployeeErrors.NameLength;
+        FullName=name;return Result.Updated;
+    }
+
     public Result<Updated> LinkUserAccount(string userId)
     {
         if (string.IsNullOrWhiteSpace(userId))

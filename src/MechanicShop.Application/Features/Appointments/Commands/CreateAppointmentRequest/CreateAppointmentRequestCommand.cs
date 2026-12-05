@@ -17,5 +17,6 @@ public sealed record CreateAppointmentRequestCommand(
     Guid? ServiceTaskId,
     DateOnly PreferredDate,
     string? Notes = null,
-    ReportedUrgency? Urgency = null)
+    ReportedUrgency? Urgency = null,
+    int? StartsAtMinute = null)
     : IRequest<Result<Created>>;

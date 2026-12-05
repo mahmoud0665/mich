@@ -10,14 +10,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MechanicShop.Application.Features.Appointments.Queries.GetAppointmentRequests;
 
-public sealed class GetAppointmentRequestsQueryHandler(IAppDbContext context)
+public sealed class GetAppointmentRequestsQueryHandler(IAppDbContext context, IUser user)
     : IRequestHandler<GetAppointmentRequestsQuery, Result<List<AppointmentRequestDto>>>
 {
     private readonly IAppDbContext _context = context;
 
     public async Task<Result<List<AppointmentRequestDto>>> Handle(GetAppointmentRequestsQuery query, CancellationToken cancellationToken)
     {
+        var scope=await MechanicShop.Application.Features.Employees.StaffScope.ResolveMineAsync(_context,user,cancellationToken);
+        if(scope.IsError)return scope.Errors;
         var requests = await _context.AppointmentRequests
+            .Where(r=>scope.Value.TechnicianId==null || r.TechnicianId==scope.Value.TechnicianId)
             .Include(r => r.Customer)
             .Include(r => r.Vehicle)
             .Include(r => r.ServiceTask)

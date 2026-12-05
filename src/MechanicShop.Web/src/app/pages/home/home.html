@@ -18,13 +18,14 @@
 
     <div class="pubNav__actions">
       @if (auth.isAuthenticated()) {
-        <a
-          [routerLink]="auth.hasStaffRole() ? '/dashboard' : '/portal'"
-          class="btn btn--outline btn--sm"
-        >
-          {{ auth.hasStaffRole() ? 'Dashboard' : 'My Garage' }}
-        </a>
+        @if (auth.hasStaffRole()) {
+          <a routerLink="/dashboard" class="btn btn--outline btn--sm">Dashboard</a>
+        } @else {
+          <a routerLink="/portal/shop" class="btn btn--outline btn--sm" (click)="closeMenu()">Parts Shop</a>
+          <app-customer-profile-menu />
+        }
         <a routerLink="/ai-assistant" class="btn btn--brand btn--sm pubNav__ai">AI Assistant</a>
+        <button type="button" class="btn btn--outline btn--sm" (click)="logout()">Sign out</button>
       } @else {
         <a routerLink="/login" class="pubNav__signin">Sign in</a>
         <a routerLink="/register" class="btn btn--outline btn--sm">Create account</a>
@@ -52,14 +53,14 @@
 
       <div class="pubNav__mobileActions">
         @if (auth.isAuthenticated()) {
-          <a
-            [routerLink]="auth.hasStaffRole() ? '/dashboard' : '/portal'"
-            class="btn btn--outline btn--full"
-            (click)="closeMenu()"
-          >
-            {{ auth.hasStaffRole() ? 'Dashboard' : 'My Garage' }}
-          </a>
+          @if (auth.hasStaffRole()) {
+          <a routerLink="/dashboard" class="btn btn--outline btn--sm">Dashboard</a>
+        } @else {
+          <a routerLink="/portal/shop" class="btn btn--outline btn--sm" (click)="closeMenu()">Parts Shop</a>
+          <app-customer-profile-menu />
+        }
           <a routerLink="/ai-assistant" class="btn btn--brand btn--full" (click)="closeMenu()">AI Assistant</a>
+          <button type="button" class="btn btn--outline btn--full" (click)="logout()">Sign out</button>
         } @else {
           <a routerLink="/login" class="btn btn--outline btn--full" (click)="closeMenu()">Sign in</a>
           <a routerLink="/register" class="btn btn--brand btn--full" (click)="closeMenu()">Create account</a>

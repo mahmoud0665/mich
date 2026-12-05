@@ -10,4 +10,5 @@ public sealed record CreateAppointmentRequestRequest(
     Guid? ServiceTaskId,
     DateOnly PreferredDate,
     string? Notes = null,
-    int? Urgency = null);
+    int? Urgency = null,
+    int? StartsAtMinute = null);
